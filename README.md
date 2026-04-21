@@ -4,33 +4,52 @@ Lean MCP core support for [Pi](https://github.com/badlogic/pi-mono/).
 
 `pi-mcp-core` is a clean-room Pi package that adds the essential pieces of MCP support without trying to become a full MCP platform inside Pi.
 
-## Goals
+## What v0 does
 
-- Keep Pi's default prompt/tool surface small
-- Support stdio and HTTP MCP servers
-- Prefer a single proxy tool for discovery and calls
-- Allow optional direct-tool registration for curated tools
-- Cache MCP metadata so Pi can search/describe tools before a live connection exists
-- Stay small enough to plausibly feel like first-party Pi behavior
+- supports **stdio** MCP servers
+- supports **HTTP** MCP servers with **Streamable HTTP** first and **SSE fallback**
+- prefers a single **`mcp` proxy tool** for status, search, describe, connect, and call
+- supports optional **direct tools** from cached metadata
+- persists MCP metadata to `~/.pi/agent/mcp-cache.json`
+- supports `lazy`, `eager`, and `keep-alive` lifecycles
+- loads config from:
+  - `~/.pi/agent/mcp.json`
+  - `.pi/mcp.json`
+  - `--mcp-config /path/to/file.json`
 
-## Non-goals for v0
+## What v0 does not do
 
 - OAuth flows
 - MCP UI / AppBridge rendering
-- Cross-agent config importers
-- Interactive TUI control panels
-- Policy editors and rich management UX
+- cross-agent config importers
+- interactive TUI control panels
+- policy editors and rich management UX
 
-Those can come later as separate packages or optional add-ons.
+Those are intentionally left for follow-up packages or later milestones.
 
-## Planned config
+## Install
+
+```bash
+pi install git:https://github.com/hongnhatpham/pi-mcp-core
+```
+
+Or use it locally from a checkout:
+
+```bash
+pi install /absolute/path/to/pi-mcp-core
+```
+
+## Config
+
+Create `~/.pi/agent/mcp.json`:
 
 ```json
 {
   "settings": {
     "toolPrefix": "server",
     "idleTimeout": 10,
-    "disableProxyTool": false
+    "disableProxyTool": false,
+    "directTools": false
   },
   "mcpServers": {
     "chrome-devtools": {
@@ -39,7 +58,7 @@ Those can come later as separate packages or optional add-ons.
       "lifecycle": "lazy"
     },
     "github": {
-      "url": "https://api.githubcopilot.com/mcp/",
+      "url": "https://example.com/mcp",
       "headers": {
         "Authorization": "Bearer ${GITHUB_TOKEN}"
       },
@@ -50,25 +69,51 @@ Those can come later as separate packages or optional add-ons.
 }
 ```
 
-## Planned interface
+### Supported server fields
 
-### Tool
+- `command`, `args`, `env`, `cwd`
+- `url`, `headers`
+- `auth: "bearer" | false`
+- `bearerToken`, `bearerTokenEnv`
+- `lifecycle: "lazy" | "eager" | "keep-alive"`
+- `idleTimeout`
+- `directTools: boolean | string[]`
+- `excludeTools: string[]`
+- `exposeResources: boolean`
+- `debug: boolean`
+
+### Supported global settings
+
+- `toolPrefix: "server" | "short" | "none"`
+- `idleTimeout: number`
+- `disableProxyTool: boolean`
+- `directTools: boolean | string[]`
+
+## Tool interface
 
 ```ts
 mcp({ mode: "status" })
 mcp({ mode: "search", query: "screenshot" })
 mcp({ mode: "list", server: "chrome-devtools" })
-mcp({ mode: "describe", tool: "chrome_devtools_take_screenshot" })
+mcp({ mode: "describe", tool: "chrome_take_screenshot" })
 mcp({ mode: "connect", server: "chrome-devtools" })
-mcp({ mode: "call", tool: "chrome_devtools_take_screenshot", arguments: { fullPage: true } })
+mcp({ mode: "call", tool: "chrome_take_screenshot", arguments: { fullPage: true } })
 ```
 
-### Commands
+## Commands
 
 - `/mcp`
 - `/mcp reconnect [server]`
 - `/mcp reload`
 
-## Status
+## Development
 
-Architecture first, then implementation.
+```bash
+npm install
+npm run check
+npm test
+```
+
+## Architecture
+
+See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
